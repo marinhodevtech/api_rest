@@ -39,9 +39,9 @@ const request = (method, path, data = null, headers = {}) => {
 
 const runTests = async () => {
     try {
-        console.log('--- Starting API Tests ---');
+        console.log('--- Starting API Tests (MongoDB & Portuguese Fields) ---');
 
-        // 1. List Games (Empty)
+        // 1. List Games (Initial)
         console.log('\n1. GET /games (List - Initial)');
         const list1 = await request('GET', '');
         console.log('Status:', list1.status);
@@ -49,16 +49,16 @@ const runTests = async () => {
 
         // 2. Create Game (Unauthorized)
         console.log('\n2. POST /games (Unauthorized)');
-        const createUnauth = await request('POST', '', { title: 'Test' });
+        const createUnauth = await request('POST', '', { titulo: 'Test' });
         console.log('Status:', createUnauth.status); // Should be 401
 
         // 3. Create Game (Authorized)
         console.log('\n3. POST /games (Authorized)');
-        const newGame = { title: 'Zelda', genre: 'Adventure', platform: 'Switch', releaseYear: 2017 };
+        const newGame = { titulo: 'God of War', genero: 'Action', plataforma: 'PS4', lancamento: 2018 };
         const createAuth = await request('POST', '', newGame, { 'x-api-key': API_KEY });
         console.log('Status:', createAuth.status);
         console.log('Body:', createAuth.body);
-        const gameId = createAuth.body.id;
+        const gameId = createAuth.body._id; // Mongoose uses _id
 
         if (!gameId) {
             console.error('Failed to create game, stopping tests.');
@@ -73,7 +73,7 @@ const runTests = async () => {
 
         // 5. Update Game
         console.log(`\n5. PUT /games/${gameId} (Update)`);
-        const updateData = { title: 'The Legend of Zelda: Breath of the Wild' };
+        const updateData = { titulo: 'God of War Ragnarok', lancamento: 2022 };
         const update = await request('PUT', `/${gameId}`, updateData, { 'x-api-key': API_KEY });
         console.log('Status:', update.status);
         console.log('Body:', update.body);
@@ -84,7 +84,7 @@ const runTests = async () => {
         console.log('Status:', del.status);
         console.log('Body:', del.body);
 
-        // 7. List Games (Empty again)
+        // 7. List Games (Final)
         console.log('\n7. GET /games (List - Final)');
         const list2 = await request('GET', '');
         console.log('Status:', list2.status);
@@ -97,4 +97,4 @@ const runTests = async () => {
 };
 
 // Wait for server to start (simple delay)
-setTimeout(runTests, 2000);
+setTimeout(runTests, 3000);

@@ -1,77 +1,83 @@
-const { readData, writeData, uuidv4 } = require('../models/gameModel');
+const Game = require('../models/gameModel');
+const asyncHandler = require('express-async-handler');
 
-const getAllGames = (req, res) => {
-    const games = readData();
+// @desc    Get all games
+// @route   GET /games
+// @access  Public
+const getAllGames = asyncHandler(async (req, res) => {
+    const games = await Game.find();
     res.json(games);
-};
+});
 
-const getGameById = (req, res) => {
-    const games = readData();
-    const game = games.find(g => g.id === req.params.id);
+// @desc    Get game by ID
+// @route   GET /games/:id
+// @access  Public
+const getGameById = asyncHandler(async (req, res) => {
+    const game = await Game.findById(req.params.id);
+
     if (game) {
         res.json(game);
     } else {
-        res.status(404).json({ message: 'Game not found' });
+        res.status(404);
+        throw new Error('Game não encontrado');
     }
-};
+});
 
-const createGame = (req, res) => {
-    const { title, genre, platform, releaseYear } = req.body;
+// @desc    Create new game
+// @route   POST /games
+// @access  Private
+const createGame = asyncHandler(async (req, res) => {
+    const { titulo, genero, plataforma, lancamento } = req.body;
 
-    if (!title || !genre || !platform) {
-        return res.status(400).json({ message: 'Missing required fields' });
+    if (!titulo || !genero || !plataforma || !lancamento) {
+        res.status(400);
+        throw new Error('Por favor, preencha todos os campos obrigatórios');
     }
 
-    const games = readData();
-    const newGame = {
-        id: uuidv4(),
-        title,
-        genre,
-        platform,
-        releaseYear: releaseYear || null,
-        createdAt: new Date().toISOString()
-    };
+    const game = await Game.create({
+        titulo,
+        genero,
+        plataforma,
+        lancamento
+    });
 
-    games.push(newGame);
-    writeData(games);
-    res.status(201).json(newGame);
-};
+    res.status(201).json(game);
+});
 
-const updateGame = (req, res) => {
-    const { id } = req.params;
-    const { title, genre, platform, releaseYear } = req.body;
+// @desc    Update game
+// @route   PUT /games/:id
+// @access  Private
+const updateGame = asyncHandler(async (req, res) => {
+    const game = await Game.findById(req.params.id);
 
-    const games = readData();
-    const index = games.findIndex(g => g.id === id);
+    if (game) {
+        game.titulo = req.body.titulo || game.titulo;
+        game.genero = req.body.genero || game.genero;
+        game.plataforma = req.body.plataforma || game.plataforma;
+        game.lancamento = req.body.lancamento || game.lancamento;
 
-    if (index !== -1) {
-        games[index] = {
-            ...games[index],
-            title: title || games[index].title,
-            genre: genre || games[index].genre,
-            platform: platform || games[index].platform,
-            releaseYear: releaseYear || games[index].releaseYear,
-            updatedAt: new Date().toISOString()
-        };
-        writeData(games);
-        res.json(games[index]);
+        const updatedGame = await game.save();
+        res.json(updatedGame);
     } else {
-        res.status(404).json({ message: 'Game not found' });
+        res.status(404);
+        throw new Error('Game não encontrado');
     }
-};
+});
 
-const deleteGame = (req, res) => {
-    const { id } = req.params;
-    const games = readData();
-    const filteredGames = games.filter(g => g.id !== id);
+// @desc    Delete game
+// @route   DELETE /games/:id
+// @access  Private
+const deleteGame = asyncHandler(async (req, res) => {
+    const game = await Game.findById(req.params.id);
 
-    if (games.length !== filteredGames.length) {
-        writeData(filteredGames);
-        res.json({ message: 'Game deleted successfully' });
+    if (game) {
+        await game.deleteOne();
+        res.json({ message: 'Game removido com sucesso' });
     } else {
-        res.status(404).json({ message: 'Game not found' });
+        res.status(404);
+        throw new Error('Game não encontrado');
     }
-};
+});
 
 module.exports = {
     getAllGames,
